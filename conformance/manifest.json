@@ -23,7 +23,15 @@
     { "id": "wire.unsupported-entity", "path": "conformance/fixtures/invalid/unsupported-entity.json", "valid": false, "problem": "unsupportedEntity", "required": true },
     { "id": "wire.unsupported-feature", "path": "conformance/fixtures/invalid/unsupported-feature.json", "valid": false, "problem": "unsupportedFeature", "required": true },
     { "id": "wire.invalid-transform", "path": "conformance/fixtures/invalid/invalid-transform.json", "valid": false, "problem": "invalidOperation", "required": true },
-    { "id": "wire.invalid-mesh-index", "path": "conformance/fixtures/invalid/invalid-mesh-index.json", "valid": false, "problem": "invalidOperation", "required": true }
+    { "id": "wire.invalid-mesh-index", "path": "conformance/fixtures/invalid/invalid-mesh-index.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.modifier-missing-object", "path": "conformance/fixtures/invalid/modifier-missing-object.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.modifier-missing-type", "path": "conformance/fixtures/invalid/modifier-missing-type.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.modifier-missing-enabled", "path": "conformance/fixtures/invalid/modifier-missing-enabled.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.modifier-missing-order", "path": "conformance/fixtures/invalid/modifier-missing-order.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.vertex-missing-mesh", "path": "conformance/fixtures/invalid/vertex-missing-mesh.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.vertex-missing-position", "path": "conformance/fixtures/invalid/vertex-missing-position.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.face-missing-mesh", "path": "conformance/fixtures/invalid/face-missing-mesh.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.face-missing-vertices", "path": "conformance/fixtures/invalid/face-missing-vertices.json", "valid": false, "problem": "invalidOperation", "required": true }
   ],
   "vectors": [
     { "id": "materialize.concurrent-field-writes", "path": "conformance/vectors/concurrent-field-writes.json", "required": true },

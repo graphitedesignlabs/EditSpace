@@ -111,6 +111,7 @@
     },
     "vertexFields": {
       "type": "object",
+      "required": ["meshID"],
       "properties": {
         "meshID": { "$ref": "common-v1.schema.json#/$defs/identifier" },
         "position": { "$ref": "#/$defs/vec3" },
@@ -120,8 +121,15 @@
       },
       "additionalProperties": true
     },
+    "vertexCreateFields": {
+      "allOf": [
+        { "$ref": "#/$defs/vertexFields" },
+        { "required": ["position"] }
+      ]
+    },
     "faceFields": {
       "type": "object",
+      "required": ["meshID"],
       "properties": {
         "meshID": { "$ref": "common-v1.schema.json#/$defs/identifier" },
         "vertexIDs": { "type": "array", "minItems": 3, "items": { "$ref": "common-v1.schema.json#/$defs/identifier" }, "uniqueItems": true },
@@ -129,8 +137,15 @@
       },
       "additionalProperties": true
     },
+    "faceCreateFields": {
+      "allOf": [
+        { "$ref": "#/$defs/faceFields" },
+        { "required": ["vertexIDs"] }
+      ]
+    },
     "modifierFields": {
       "type": "object",
+      "required": ["objectID"],
       "properties": {
         "name": { "type": "string" },
         "objectID": { "$ref": "common-v1.schema.json#/$defs/identifier" },
@@ -155,6 +170,12 @@
         "embeddedMesh": { "$ref": "#/$defs/meshFields" }
       },
       "additionalProperties": true
+    },
+    "modifierCreateFields": {
+      "allOf": [
+        { "$ref": "#/$defs/modifierFields" },
+        { "required": ["modifierType", "enabled", "order"] }
+      ]
     },
     "materialFields": {
       "type": "object",

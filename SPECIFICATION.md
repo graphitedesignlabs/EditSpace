@@ -170,11 +170,17 @@ A `mesh` may use a bulk representation for import, creation, or whole-mesh repla
 
 All indices MUST be in range. If normals, UVs, colors, or material indices are present, their counts MUST match the corresponding positions or faces. Because each top-level field is atomic, producers changing mesh topology SHOULD update all dependent arrays in one operation.
 
-For fine-grained concurrent modeling, vertices and faces are separate stable entities. A `vertex` has required `meshID` and `position`, with optional `normal`, `textureCoordinate`, and `color`. A `face` has required `meshID` and an ordered `vertexIDs` array of at least three stable vertex IDs, plus optional `materialID`. Deleting a mesh does not erase its vertex/face operation history.
+For fine-grained concurrent modeling, vertices and faces are separate stable entities. A `vertex` create has required `meshID` and `position`, with optional `normal`, `textureCoordinate`, and `color`. A `face` create has required `meshID` and an ordered `vertexIDs` array of at least three stable vertex IDs, plus optional `materialID`. Every `vertex` or `face` create, update, and delete MUST carry its owning `meshID`; ownership cannot be inferred from earlier operations. Deleting a mesh does not erase its vertex/face operation history.
 
 #### `modifier` fields
 
-A modifier has required `objectID`, `modifierType`, `enabled`, and `order`. Its parameter fields are semantic inputs; generated geometry is a cache and MUST NOT be synchronized as authoritative state when the inputs are available.
+A modifier create has required `objectID`, `modifierType`, `enabled`, and `order`. Every modifier create, update, and delete MUST carry its owning `objectID`; ownership cannot be inferred from earlier operations. Its parameter fields are semantic inputs; generated geometry is a cache and MUST NOT be synchronized as authoritative state when the inputs are available.
+
+| Entity | Required on create | Required on update and delete |
+| --- | --- | --- |
+| `vertex` | `meshID`, `position` | `meshID` |
+| `face` | `meshID`, `vertexIDs` | `meshID` |
+| `modifier` | `objectID`, `modifierType`, `enabled`, `order` | `objectID` |
 
 A producer MAY publish the complete evaluated post-modifier result as a mesh entity and reference it from the object with `evaluatedMeshID`. The producer SHOULD refresh that mesh whenever the visible modifier result changes and SHOULD set `evaluatedMeshID` to null when no evaluated cache is available. A receiver that supports the complete active modifier stack SHOULD evaluate the semantic inputs and ignore this cache. A receiver that cannot evaluate the complete stack MAY render the evaluated mesh instead. Receivers MUST NOT treat the evaluated mesh as modifier source geometry or apply the modifier stack to it.
 
