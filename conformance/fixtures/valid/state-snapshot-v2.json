@@ -1,0 +1,26 @@
+{
+  "kind": "editspace-state-snapshot",
+  "v": 2,
+  "doc": "drawing",
+  "entities": [
+    {
+      "reference": { "kind": "object", "id": "cube" },
+      "fieldRegisters": {
+        "name": {
+          "value": "Cube",
+          "stamp": { "seq": 1, "actor": "a", "op": "a:1" }
+        }
+      },
+      "arguments": {},
+      "argumentRegisters": {},
+      "links": [],
+      "linkRegisters": [],
+      "createdBy": "a:1",
+      "creationStamp": { "seq": 1, "actor": "a", "op": "a:1" },
+      "updatedBy": "a:1",
+      "updatedStamp": { "seq": 1, "actor": "a", "op": "a:1" }
+    }
+  ],
+  "tombstones": [],
+  "applied": ["a:1"]
+}

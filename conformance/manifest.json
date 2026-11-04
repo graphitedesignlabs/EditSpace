@@ -13,6 +13,7 @@
     { "id": "wire.equivalent-duplicate", "path": "conformance/fixtures/valid/equivalent-duplicate.json", "valid": true, "required": true },
     { "id": "wire.presence", "path": "conformance/fixtures/valid/presence.json", "valid": true, "required": true },
     { "id": "wire.space-merge", "path": "conformance/fixtures/valid/space-merge.json", "valid": true, "required": true },
+    { "id": "wire.state-snapshot-v2", "path": "conformance/fixtures/valid/state-snapshot-v2.json", "valid": true, "required": true },
     { "id": "wire.shared-3d-scene", "path": "conformance/fixtures/valid/shared-3d-scene.json", "valid": true, "required": true },
     { "id": "wire.negative-sequence", "path": "conformance/fixtures/invalid/negative-sequence.json", "valid": false, "problem": "invalidOperation", "required": true },
     { "id": "wire.document-mismatch", "path": "conformance/fixtures/invalid/document-mismatch.json", "valid": false, "problem": "documentMismatch", "required": true },
@@ -31,7 +32,8 @@
     { "id": "wire.vertex-missing-mesh", "path": "conformance/fixtures/invalid/vertex-missing-mesh.json", "valid": false, "problem": "invalidOperation", "required": true },
     { "id": "wire.vertex-missing-position", "path": "conformance/fixtures/invalid/vertex-missing-position.json", "valid": false, "problem": "invalidOperation", "required": true },
     { "id": "wire.face-missing-mesh", "path": "conformance/fixtures/invalid/face-missing-mesh.json", "valid": false, "problem": "invalidOperation", "required": true },
-    { "id": "wire.face-missing-vertices", "path": "conformance/fixtures/invalid/face-missing-vertices.json", "valid": false, "problem": "invalidOperation", "required": true }
+    { "id": "wire.face-missing-vertices", "path": "conformance/fixtures/invalid/face-missing-vertices.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.state-snapshot-missing-tombstones", "path": "conformance/fixtures/invalid/state-snapshot-missing-tombstones.json", "valid": false, "problem": "invalidOperation", "required": true }
   ],
   "vectors": [
     { "id": "materialize.concurrent-field-writes", "path": "conformance/vectors/concurrent-field-writes.json", "required": true },

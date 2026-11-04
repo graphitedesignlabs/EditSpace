@@ -240,9 +240,9 @@ Accepted operations are ordered with this deterministic algorithm:
 
 A dependency absent from the available input set does not block ordering. Receivers SHOULD request missing history, but MUST converge over the same available set. Dependencies only constrain order; they do not authorize an operation or change its stamp.
 
-## 6. Materialized state
+## 6. Materialized state and snapshots
 
-The durable operation set is authoritative. Materialized shared-scene state and snapshots are disposable caches.
+Operations are the authoritative live-edit representation. A version 2 state snapshot is a compact, durable checkpoint of the same EditSpace state, not a second object or document format. A drawing MAY be persisted as a state snapshot followed by a committed operation tail. Ephemeral previews and presence MUST NOT be included.
 
 Each entity is addressed by `(entity, target)` and contains:
 
@@ -263,9 +263,24 @@ Replay accepted operations in the order from section 5:
 - `link` or `unlink` with a missing source is unapplied. Otherwise it mutates the source's link set.
 - An unknown or unsupported operation is unapplied.
 
-Operation `args` are retained as action metadata. On create they initialize the entity arguments; on a create/update of a live entity, supplied keys replace earlier argument keys in replay order; on duplicate they initialize the new entity arguments. Arguments are not field registers and MUST NOT be used for durable properties requiring independent conflict resolution.
+Operation `args` are retained as action metadata. On create they initialize the entity arguments; on a create/update of a live entity, supplied keys replace earlier argument keys in replay order; on duplicate they initialize the new entity arguments. During operation replay they follow replay order. A version 2 snapshot records the resulting argument keys as stamped registers so independently produced checkpoints can be joined without losing concurrent values.
 
 Unapplied operations remain preserved and reported in deterministic replay order. Implementations MUST NOT silently synthesize missing entities, dependencies, or extension semantics.
+
+### 6.1 State snapshot v2
+
+A state snapshot envelope has `kind = editspace-state-snapshot`, `v = 2`, a `doc` space identifier, and the required members `entities`, `tombstones`, and `applied`.
+
+Each entity snapshot MUST contain its reference; field, argument, and link registers; creation and update operation IDs and stamps; and MAY contain a stamped source register. Visible argument and link values MAY also be included as compatibility projections, but the stamped registers are authoritative. A tombstone MUST contain the entity reference, deleting operation ID, and deletion stamp. `applied` is the set of operation IDs represented by the checkpoint.
+
+Two snapshots can be joined only when their `doc` values match. Their deterministic join is:
+
+1. Union entity references, tombstone references, and applied operation IDs.
+2. For each tombstone reference, retain the value with the greater deletion stamp.
+3. For each entity reference, retain the incarnation with the greater creation stamp. When creation stamps are equal, merge each field, argument, source, and link register independently by retaining the value with the greater stamp; retain the greater update stamp and its operation ID.
+4. Derive visible source, arguments, and links from the winning registers. A link is visible only when its winning register has `isLinked = true`.
+
+Snapshot join MUST be commutative, associative, and idempotent. A tombstone does not erase newer state during the join; materialization compares the tombstone and current incarnation stamps. Implementations MUST preserve tombstones and stamped false link registrations because discarding either can resurrect stale state.
 
 ## 7. Presence envelope
 

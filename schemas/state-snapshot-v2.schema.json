@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol.editspace.dev/schemas/state-snapshot-v2.schema.json",
+  "title": "EditSpace state snapshot v2",
+  "type": "object",
+  "required": ["kind", "v", "doc", "entities", "tombstones", "applied"],
+  "properties": {
+    "kind": { "const": "editspace-state-snapshot" },
+    "v": { "const": 2 },
+    "doc": { "$ref": "common-v1.schema.json#/$defs/identifier" },
+    "entities": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entity" }
+    },
+    "tombstones": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/tombstone" }
+    },
+    "applied": {
+      "type": "array",
+      "items": { "$ref": "common-v1.schema.json#/$defs/identifier" },
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "valueRegister": {
+      "type": "object",
+      "required": ["value", "stamp"],
+      "properties": {
+        "value": {},
+        "stamp": { "$ref": "common-v1.schema.json#/$defs/stamp" }
+      },
+      "additionalProperties": false
+    },
+    "sourceRegister": {
+      "type": "object",
+      "required": ["value", "stamp"],
+      "properties": {
+        "value": {
+          "anyOf": [
+            { "$ref": "common-v1.schema.json#/$defs/identifier" },
+            { "type": "null" }
+          ]
+        },
+        "stamp": { "$ref": "common-v1.schema.json#/$defs/stamp" }
+      },
+      "additionalProperties": false
+    },
+    "linkRegister": {
+      "type": "object",
+      "required": ["reference", "isLinked", "stamp"],
+      "properties": {
+        "reference": { "$ref": "common-v1.schema.json#/$defs/entityReference" },
+        "isLinked": { "type": "boolean" },
+        "stamp": { "$ref": "common-v1.schema.json#/$defs/stamp" }
+      },
+      "additionalProperties": false
+    },
+    "entity": {
+      "type": "object",
+      "required": [
+        "reference",
+        "fieldRegisters",
+        "arguments",
+        "argumentRegisters",
+        "links",
+        "linkRegisters",
+        "createdBy",
+        "creationStamp",
+        "updatedBy",
+        "updatedStamp"
+      ],
+      "properties": {
+        "reference": { "$ref": "common-v1.schema.json#/$defs/entityReference" },
+        "sourceID": { "$ref": "common-v1.schema.json#/$defs/identifier" },
+        "sourceRegister": { "$ref": "#/$defs/sourceRegister" },
+        "fieldRegisters": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/valueRegister" }
+        },
+        "arguments": { "type": "object" },
+        "argumentRegisters": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/valueRegister" }
+        },
+        "links": {
+          "type": "array",
+          "items": { "$ref": "common-v1.schema.json#/$defs/entityReference" },
+          "uniqueItems": true
+        },
+        "linkRegisters": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/linkRegister" }
+        },
+        "createdBy": { "$ref": "common-v1.schema.json#/$defs/identifier" },
+        "creationStamp": { "$ref": "common-v1.schema.json#/$defs/stamp" },
+        "updatedBy": { "$ref": "common-v1.schema.json#/$defs/identifier" },
+        "updatedStamp": { "$ref": "common-v1.schema.json#/$defs/stamp" }
+      },
+      "additionalProperties": false
+    },
+    "tombstone": {
+      "type": "object",
+      "required": ["reference", "deletedBy", "stamp"],
+      "properties": {
+        "reference": { "$ref": "common-v1.schema.json#/$defs/entityReference" },
+        "deletedBy": { "$ref": "common-v1.schema.json#/$defs/identifier" },
+        "stamp": { "$ref": "common-v1.schema.json#/$defs/stamp" }
+      },
+      "additionalProperties": false
+    }
+  }
+}
