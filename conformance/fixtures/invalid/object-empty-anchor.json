@@ -1,0 +1,1 @@
+{"kind":"editspace.operations","v":1,"doc":"scene","ops":[{"v":1,"doc":"scene","op":"a:1","actor":"a","seq":1,"deps":[],"action":"create","entity":"object","target":"box","fields":{"anchorID":""},"args":{},"features":["core.v1","scene3d.v1"]}]}

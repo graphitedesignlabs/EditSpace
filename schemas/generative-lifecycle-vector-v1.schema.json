@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol.editspace.dev/schemas/generative-lifecycle-vector-v1.schema.json",
+  "title": "EditSpace generative lifecycle conformance vector v1",
+  "type": "object",
+  "required": ["id", "protocolVersion", "operation", "description", "input", "expected"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+    "protocolVersion": { "const": 1 },
+    "operation": { "const": "resolveGenerativeLifecycle" },
+    "description": { "type": "string", "minLength": 1 },
+    "input": {
+      "type": "object",
+      "required": ["modifier", "operations"],
+      "properties": {
+        "modifier": { "$ref": "common-v1.schema.json#/$defs/identifier" },
+        "operations": { "$ref": "operation-envelope-v1.schema.json" }
+      },
+      "additionalProperties": false
+    },
+    "expected": { "$ref": "#/$defs/lifecycle" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "nullableIdentifier": {
+      "anyOf": [{ "$ref": "common-v1.schema.json#/$defs/identifier" }, { "type": "null" }]
+    },
+    "result": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["kind", "csg", "schemaVersion"],
+          "properties": {
+            "kind": { "const": "csg" },
+            "csg": { "type": "object" },
+            "schemaVersion": { "$ref": "common-v1.schema.json#/$defs/positiveSafeInteger" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "meshID"],
+          "properties": {
+            "kind": { "const": "mesh" },
+            "meshID": { "$ref": "common-v1.schema.json#/$defs/identifier" }
+          },
+          "additionalProperties": false
+        },
+        { "type": "null" }
+      ]
+    },
+    "lifecycle": {
+      "type": "object",
+      "required": [
+        "modifier",
+        "status",
+        "requester",
+        "fulfillment",
+        "epochOperationID",
+        "claimant",
+        "claimID",
+        "responseOperationID",
+        "result",
+        "error",
+        "ignoredOperationIDs"
+      ],
+      "properties": {
+        "modifier": { "$ref": "common-v1.schema.json#/$defs/identifier" },
+        "status": { "enum": ["pending", "running", "done", "failed"] },
+        "requester": { "$ref": "common-v1.schema.json#/$defs/identifier" },
+        "fulfillment": { "enum": ["self", "fulfiller"] },
+        "epochOperationID": { "$ref": "#/$defs/nullableIdentifier" },
+        "claimant": { "$ref": "#/$defs/nullableIdentifier" },
+        "claimID": { "$ref": "#/$defs/nullableIdentifier" },
+        "responseOperationID": { "$ref": "#/$defs/nullableIdentifier" },
+        "result": { "$ref": "#/$defs/result" },
+        "error": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+        "ignoredOperationIDs": {
+          "type": "array",
+          "items": { "$ref": "common-v1.schema.json#/$defs/identifier" },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "generative.legacy-request",
+  "protocolVersion": 1,
+  "operation": "resolveGenerativeLifecycle",
+  "description": "A request without requester or fulfillment is a self request by the actor that created the modifier.",
+  "input": {
+    "modifier": "gen",
+    "operations": {
+      "kind": "editspace.operations",
+      "v": 1,
+      "doc": "scene",
+      "ops": [
+        { "doc": "scene", "op": "vision:1", "actor": "vision", "seq": 1, "action": "create", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "modifierType": "generative", "enabled": true, "order": 0, "prompt": "A low-poly fox", "units": "meters", "status": "pending", "bounds": { "min": [-0.1, 0, -0.1], "max": [0.1, 0.2, 0.1] } } },
+        { "doc": "scene", "op": "ar:2", "actor": "ar", "seq": 2, "deps": ["vision:1"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "running", "claimant": "ar", "claimID": "ar:2", "responseToClaimID": null, "resultCSG": null, "resultSchemaVersion": null, "resultMeshID": null, "error": null } },
+        { "doc": "scene", "op": "vision:2", "actor": "vision", "seq": 2, "deps": ["vision:1"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "running", "claimant": "vision", "claimID": "vision:2", "responseToClaimID": null, "resultCSG": null, "resultSchemaVersion": null, "resultMeshID": null, "error": null } }
+      ]
+    }
+  },
+  "expected": {
+    "modifier": "gen",
+    "status": "running",
+    "requester": "vision",
+    "fulfillment": "self",
+    "epochOperationID": "vision:1",
+    "claimant": "vision",
+    "claimID": "vision:2",
+    "responseOperationID": null,
+    "result": null,
+    "error": null,
+    "ignoredOperationIDs": ["ar:2"]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "generative.reset-clears-bookkeeping",
+  "protocolVersion": 1,
+  "operation": "resolveGenerativeLifecycle",
+  "description": "A reset that changes the prompt opens a new epoch after a failure, clearing the claim, response, and error.",
+  "input": {
+    "modifier": "gen",
+    "operations": {
+      "kind": "editspace.operations",
+      "v": 1,
+      "doc": "scene",
+      "ops": [
+        { "doc": "scene", "op": "alice:1", "actor": "alice", "seq": 1, "action": "create", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "modifierType": "generative", "enabled": true, "order": 0, "prompt": "A low-poly fox", "units": "meters", "status": "pending", "requester": "alice", "fulfillment": "self" } },
+        { "doc": "scene", "op": "alice:2", "actor": "alice", "seq": 2, "deps": ["alice:1"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "running", "claimant": "alice", "claimID": "alice:2", "responseToClaimID": null, "resultCSG": null, "resultSchemaVersion": null, "resultMeshID": null, "error": null } },
+        { "doc": "scene", "op": "alice:3", "actor": "alice", "seq": 3, "deps": ["alice:2"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "failed", "responseToClaimID": "alice:2", "resultCSG": null, "resultSchemaVersion": null, "resultMeshID": null, "error": "Generator produced no geometry" } },
+        { "doc": "scene", "op": "alice:4", "actor": "alice", "seq": 4, "deps": ["alice:3"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "pending", "claimant": null, "claimID": null, "responseToClaimID": null, "resultCSG": null, "resultSchemaVersion": null, "resultMeshID": null, "error": null, "prompt": "A low-poly fox, sitting", "requester": "alice" } }
+      ]
+    }
+  },
+  "expected": {
+    "modifier": "gen",
+    "status": "pending",
+    "requester": "alice",
+    "fulfillment": "self",
+    "epochOperationID": "alice:4",
+    "claimant": null,
+    "claimID": null,
+    "responseOperationID": null,
+    "result": null,
+    "error": null,
+    "ignoredOperationIDs": []
+  }
+}

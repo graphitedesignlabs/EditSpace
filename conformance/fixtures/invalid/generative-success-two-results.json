@@ -1,0 +1,1 @@
+{"kind":"editspace.operations","v":1,"doc":"scene","ops":[{"doc":"scene","op":"a:3","actor":"a","seq":3,"deps":["a:2"],"action":"update","entity":"modifier","target":"gen","fields":{"objectID":"cube","status":"done","responseToClaimID":"a:2","resultCSG":{"parts":[]},"resultSchemaVersion":1,"resultMeshID":"gen-mesh","error":null}}]}

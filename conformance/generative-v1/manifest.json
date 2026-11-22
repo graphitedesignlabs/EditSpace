@@ -1,0 +1,14 @@
+{
+  "protocolVersion": 1,
+  "vectorSchema": "schemas/generative-lifecycle-vector-v1.schema.json",
+  "vectors": [
+    { "id": "generative.self-claim", "path": "conformance/generative-v1/vectors/self-claim.json", "required": true },
+    { "id": "generative.foreign-claim-ignored", "path": "conformance/generative-v1/vectors/foreign-claim-ignored.json", "required": true },
+    { "id": "generative.fulfiller-race", "path": "conformance/generative-v1/vectors/fulfiller-race.json", "required": true },
+    { "id": "generative.stale-response-ignored", "path": "conformance/generative-v1/vectors/stale-response-ignored.json", "required": true },
+    { "id": "generative.reset-clears-bookkeeping", "path": "conformance/generative-v1/vectors/reset-clears-bookkeeping.json", "required": true },
+    { "id": "generative.csg-result", "path": "conformance/generative-v1/vectors/csg-result.json", "required": true },
+    { "id": "generative.mesh-result", "path": "conformance/generative-v1/vectors/mesh-result.json", "required": true },
+    { "id": "generative.legacy-request", "path": "conformance/generative-v1/vectors/legacy-request.json", "required": true }
+  ]
+}

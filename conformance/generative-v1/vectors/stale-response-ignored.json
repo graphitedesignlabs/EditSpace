@@ -1,0 +1,33 @@
+{
+  "id": "generative.stale-response-ignored",
+  "protocolVersion": 1,
+  "operation": "resolveGenerativeLifecycle",
+  "description": "A response that answers a losing claim is ignored; the winning claim remains running.",
+  "input": {
+    "modifier": "gen",
+    "operations": {
+      "kind": "editspace.operations",
+      "v": 1,
+      "doc": "scene",
+      "ops": [
+        { "doc": "scene", "op": "alice:1", "actor": "alice", "seq": 1, "action": "create", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "modifierType": "generative", "enabled": true, "order": 0, "prompt": "A low-poly fox", "units": "meters", "status": "pending", "requester": "alice", "fulfillment": "fulfiller" } },
+        { "doc": "scene", "op": "fulfiller-a:3", "actor": "fulfiller-a", "seq": 3, "deps": ["alice:1"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "running", "claimant": "fulfiller-a", "claimID": "fulfiller-a:3", "responseToClaimID": null, "resultCSG": null, "resultSchemaVersion": null, "resultMeshID": null, "error": null } },
+        { "doc": "scene", "op": "fulfiller-z:2", "actor": "fulfiller-z", "seq": 2, "deps": ["alice:1"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "running", "claimant": "fulfiller-z", "claimID": "fulfiller-z:2", "responseToClaimID": null, "resultCSG": null, "resultSchemaVersion": null, "resultMeshID": null, "error": null } },
+        { "doc": "scene", "op": "fulfiller-a:4", "actor": "fulfiller-a", "seq": 4, "deps": ["fulfiller-a:3"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "done", "responseToClaimID": "fulfiller-a:3", "resultCSG": { "parts": [{ "shape": "cube", "size": [0.2, 0.1, 0.3], "position": [0, 0.05, 0] }, { "shape": "sphere", "radius": 0.06, "position": [0, 0.14, -0.12] }] }, "resultSchemaVersion": 1, "resultMeshID": null, "error": null } }
+      ]
+    }
+  },
+  "expected": {
+    "modifier": "gen",
+    "status": "running",
+    "requester": "alice",
+    "fulfillment": "fulfiller",
+    "epochOperationID": "alice:1",
+    "claimant": "fulfiller-z",
+    "claimID": "fulfiller-z:2",
+    "responseOperationID": null,
+    "result": null,
+    "error": null,
+    "ignoredOperationIDs": ["fulfiller-a:3", "fulfiller-a:4"]
+  }
+}

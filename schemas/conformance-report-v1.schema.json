@@ -36,6 +36,7 @@
             "uniqueItems": true
           },
           "actual": { "$ref": "materialized-state-v1.schema.json" },
+          "lifecycle": { "anyOf": [{ "$ref": "generative-lifecycle-vector-v1.schema.json#/$defs/lifecycle" }, { "type": "null" }] },
           "diagnostics": { "type": "string" }
         },
         "additionalProperties": false

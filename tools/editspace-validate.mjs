@@ -18,3 +18,4 @@ function run(script, arguments_ = []) {
 
 run("editspace-conformance.mjs", messagePaths.length === 0 ? ["test"] : ["validate", ...messagePaths]);
 run("editspace-network-conformance.mjs");
+run("editspace-generative-conformance.mjs");

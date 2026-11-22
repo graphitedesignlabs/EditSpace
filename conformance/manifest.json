@@ -1,6 +1,7 @@
 {
   "protocolVersion": 1,
   "networkManifests": ["conformance/network-v1/manifest.json"],
+  "generativeManifests": ["conformance/generative-v1/manifest.json"],
   "policy": {
     "supportedOperationSchemaVersion": 1,
     "supportedActions": ["create", "update", "delete", "duplicate", "link", "unlink"],
@@ -15,6 +16,8 @@
     { "id": "wire.space-merge", "path": "conformance/fixtures/valid/space-merge.json", "valid": true, "required": true },
     { "id": "wire.state-snapshot-v2", "path": "conformance/fixtures/valid/state-snapshot-v2.json", "valid": true, "required": true },
     { "id": "wire.shared-3d-scene", "path": "conformance/fixtures/valid/shared-3d-scene.json", "valid": true, "required": true },
+    { "id": "wire.generative-lifecycle", "path": "conformance/fixtures/valid/generative-lifecycle.json", "valid": true, "required": true },
+    { "id": "wire.shared-anchor", "path": "conformance/fixtures/valid/shared-anchor.json", "valid": true, "required": true },
     { "id": "wire.negative-sequence", "path": "conformance/fixtures/invalid/negative-sequence.json", "valid": false, "problem": "invalidOperation", "required": true },
     { "id": "wire.document-mismatch", "path": "conformance/fixtures/invalid/document-mismatch.json", "valid": false, "problem": "documentMismatch", "required": true },
     { "id": "wire.duplicate-missing-source", "path": "conformance/fixtures/invalid/duplicate-missing-source.json", "valid": false, "problem": "invalidOperation", "required": true },
@@ -32,7 +35,10 @@
     { "id": "wire.vertex-missing-mesh", "path": "conformance/fixtures/invalid/vertex-missing-mesh.json", "valid": false, "problem": "invalidOperation", "required": true },
     { "id": "wire.vertex-missing-position", "path": "conformance/fixtures/invalid/vertex-missing-position.json", "valid": false, "problem": "invalidOperation", "required": true },
     { "id": "wire.face-missing-mesh", "path": "conformance/fixtures/invalid/face-missing-mesh.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.object-empty-anchor", "path": "conformance/fixtures/invalid/object-empty-anchor.json", "valid": false, "problem": "invalidOperation", "required": true },
     { "id": "wire.face-missing-vertices", "path": "conformance/fixtures/invalid/face-missing-vertices.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.generative-claim-wrong-actor", "path": "conformance/fixtures/invalid/generative-claim-wrong-actor.json", "valid": false, "problem": "invalidOperation", "required": true },
+    { "id": "wire.generative-success-two-results", "path": "conformance/fixtures/invalid/generative-success-two-results.json", "valid": false, "problem": "invalidOperation", "required": true },
     { "id": "wire.state-snapshot-missing-tombstones", "path": "conformance/fixtures/invalid/state-snapshot-missing-tombstones.json", "valid": false, "problem": "invalidOperation", "required": true }
   ],
   "vectors": [

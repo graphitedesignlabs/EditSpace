@@ -1,0 +1,33 @@
+{
+  "id": "generative.mesh-result",
+  "protocolVersion": 1,
+  "operation": "resolveGenerativeLifecycle",
+  "description": "A mesh-only provider completes the request with an authoritative result mesh.",
+  "input": {
+    "modifier": "gen",
+    "operations": {
+      "kind": "editspace.operations",
+      "v": 1,
+      "doc": "scene",
+      "ops": [
+        { "doc": "scene", "op": "alice:1", "actor": "alice", "seq": 1, "action": "create", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "modifierType": "generative", "enabled": true, "order": 0, "prompt": "A low-poly fox", "units": "meters", "status": "pending", "requester": "alice", "fulfillment": "self" } },
+        { "doc": "scene", "op": "alice:2", "actor": "alice", "seq": 2, "deps": ["alice:1"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "running", "claimant": "alice", "claimID": "alice:2", "responseToClaimID": null, "resultCSG": null, "resultSchemaVersion": null, "resultMeshID": null, "error": null } },
+        { "doc": "scene", "op": "alice:3", "actor": "alice", "seq": 3, "deps": ["alice:2"], "action": "create", "entity": "mesh", "target": "gen-mesh", "fields": { "name": "Generated fox", "positions": [[0, 0, 0], [0.2, 0, 0], [0, 0.2, 0], [0, 0, 0.2]], "faces": [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]] } },
+        { "doc": "scene", "op": "alice:4", "actor": "alice", "seq": 4, "deps": ["alice:2", "alice:3"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "done", "responseToClaimID": "alice:2", "resultCSG": null, "resultSchemaVersion": null, "resultMeshID": "gen-mesh", "error": null } }
+      ]
+    }
+  },
+  "expected": {
+    "modifier": "gen",
+    "status": "done",
+    "requester": "alice",
+    "fulfillment": "self",
+    "epochOperationID": "alice:1",
+    "claimant": "alice",
+    "claimID": "alice:2",
+    "responseOperationID": "alice:4",
+    "result": { "kind": "mesh", "meshID": "gen-mesh" },
+    "error": null,
+    "ignoredOperationIDs": []
+  }
+}

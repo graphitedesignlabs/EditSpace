@@ -1,0 +1,1 @@
+{"kind":"editspace.operations","v":1,"doc":"scene","ops":[{"doc":"scene","op":"b:2","actor":"b","seq":2,"deps":["a:1"],"action":"update","entity":"modifier","target":"gen","fields":{"objectID":"cube","status":"running","claimant":"a","claimID":"b:2","responseToClaimID":null,"resultMeshID":null,"error":null}}]}

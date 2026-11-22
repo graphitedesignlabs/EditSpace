@@ -1,0 +1,11 @@
+{
+  "kind": "editspace.operations",
+  "v": 1,
+  "doc": "scene",
+  "ops": [
+    { "v": 1, "doc": "scene", "op": "ada:1", "actor": "ada", "seq": 1, "deps": [], "action": "create", "entity": "object", "target": "box", "fields": { "objectType": "mesh", "parentID": null, "anchorID": "7F2C1A9E-3B4D-4E5F-8A6B-1C2D3E4F5A6B", "transform": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0.1,0,1] }, "args": {}, "features": ["core.v1", "scene3d.v1"] },
+    { "v": 1, "doc": "scene", "op": "ada:2", "actor": "ada", "seq": 2, "deps": ["ada:1"], "action": "create", "entity": "object", "target": "chair", "fields": { "objectType": "mesh", "parentID": null, "anchorID": "7F2C1A9E-3B4D-4E5F-8A6B-1C2D3E4F5A6B", "transform": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0.2,0,0,1] }, "args": {}, "features": ["core.v1", "scene3d.v1"] },
+    { "v": 1, "doc": "scene", "op": "ada:3", "actor": "ada", "seq": 3, "deps": ["ada:2"], "action": "delete", "entity": "object", "target": "box", "fields": {}, "args": {}, "features": ["core.v1", "scene3d.v1"] },
+    { "v": 1, "doc": "scene", "op": "ada:4", "actor": "ada", "seq": 4, "deps": ["ada:3"], "action": "update", "entity": "object", "target": "chair", "fields": { "anchorID": null }, "args": {}, "features": ["core.v1", "scene3d.v1"] }
+  ]
+}

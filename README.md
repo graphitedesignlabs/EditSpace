@@ -264,7 +264,7 @@ npm run validate -- path/to/message.json
 npm test
 ```
 
-The validator chooses the envelope schema from its `kind`. `npm test` validates every schema, checks all positive and negative fixtures, and checks the integrity of every conformance vector.
+The validator chooses the envelope schema from its `kind`. `npm test` validates every schema, checks all positive and negative fixtures, and checks the integrity of every conformance vector. It also runs the networking and generative-lifecycle reference vectors.
 
 ## Check an implementation report
 
@@ -274,7 +274,7 @@ After an implementation runs every vector listed in [`conformance/manifest.json`
 npm run conformance -- path/to/editspace-conformance-report.json
 ```
 
-The report contains actual acceptance decisions, problem kinds, and normalized materialized states—not self-reported pass flags. The command compares those outputs with the manifest and golden vectors, and fails on a missing, duplicated, or mismatched result. This makes the same protocol suite usable from Swift, Python, JavaScript, Rust, or another implementation without making any one language authoritative.
+The report contains actual acceptance decisions, problem kinds, normalized materialized states, and resolved generative lifecycles—not self-reported pass flags. The command compares those outputs with the manifest and golden vectors, and fails on a missing, duplicated, or mismatched result. This makes the same protocol suite usable from Swift, Python, JavaScript, Rust, or another implementation without making any one language authoritative.
 
 ## Scope
 

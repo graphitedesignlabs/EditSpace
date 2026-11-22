@@ -216,6 +216,51 @@ function schemaIDForMessage(message) {
   return undefined;
 }
 
+function generativeProblems(operation) {
+  const fields = operation.fields ?? {};
+  const generativeKeys = ["prompt", "status", "requester", "fulfillment", "providerPreference", "entitlement", "claimant", "claimID", "responseToClaimID", "resultCSG", "resultSchemaVersion", "resultMeshID", "error"];
+  if (fields.modifierType !== "generative" && !generativeKeys.some((key) => key in fields)) return [];
+  const problems = [];
+  const isNull = (key) => fields[key] === null;
+  const absentOrNull = (key) => fields[key] === undefined || fields[key] === null;
+  const status = fields.status;
+  if (operation.action === "create" && fields.modifierType === "generative" &&
+      (typeof fields.prompt !== "string" || fields.prompt.length === 0 || fields.units !== "meters" || status !== "pending")) {
+    problems.push("a generative request requires prompt, meters, and pending status");
+  }
+  if (["prompt", "units", "bounds", "requester", "fulfillment", "providerPreference"].some((key) => key in fields) && status !== "pending") {
+    problems.push("a generative input change must reset status to pending");
+  }
+  if (status === "pending" && operation.action === "update" &&
+      !["claimant", "claimID", "responseToClaimID", "resultMeshID", "error"].every(isNull)) {
+    problems.push("a generative reset must clear claim and response fields");
+  }
+  if (status === "running" &&
+      (fields.claimant !== operation.actor || fields.claimID !== operation.op ||
+       !["responseToClaimID", "resultMeshID", "error"].every(isNull) ||
+       !absentOrNull("resultCSG") || !absentOrNull("resultSchemaVersion"))) {
+    problems.push("a generative claim must identify its actor and operation and clear response fields");
+  }
+  if (status === "done") {
+    const hasCSG = !absentOrNull("resultCSG");
+    const hasMesh = !absentOrNull("resultMeshID");
+    if (typeof fields.responseToClaimID !== "string" || !isNull("error") || hasCSG === hasMesh ||
+        (hasCSG && absentOrNull("resultSchemaVersion"))) {
+      problems.push("a generative success requires a claim, null error, and exactly one result");
+    }
+  }
+  if (status === "failed" &&
+      (typeof fields.responseToClaimID !== "string" || typeof fields.error !== "string" || fields.error.length === 0 ||
+       !isNull("resultMeshID") || !absentOrNull("resultCSG"))) {
+    problems.push("a generative failure requires a claim, null results, and an error");
+  }
+  if ((status === "done" || status === "failed") && typeof fields.responseToClaimID === "string" &&
+      !(operation.deps ?? []).includes(fields.responseToClaimID)) {
+    problems.push("a generative response must depend on its claim");
+  }
+  return problems;
+}
+
 function sceneFieldProblems(validators, operation) {
   const definitionNames = {
     space: "spaceFields",
@@ -236,6 +281,8 @@ function sceneFieldProblems(validators, operation) {
   const sceneSchema = validators.schemas.get("https://protocol.editspace.dev/schemas/scene-fields-v1.schema.json");
   const errors = validators.validate(sceneSchema.$defs[definitionName], operation.fields ?? {}, sceneSchema.$id, "$.fields");
   if (errors.length > 0) return ["invalidOperation"];
+
+  if (operation.entity === "modifier" && generativeProblems(operation).length > 0) return ["invalidOperation"];
 
   if (operation.entity === "mesh") {
     const positions = operation.fields?.positions;
@@ -309,6 +356,21 @@ async function runProtocolTests() {
     if (problems.length > 0) fail(`${entry.id}: invalid vector input: ${problems.join("; ")}`);
     count += 1;
   }
+  const generativeSchema = validators.schemas.get("https://protocol.editspace.dev/schemas/generative-lifecycle-vector-v1.schema.json");
+  for (const manifestPath of manifest.generativeManifests ?? []) {
+    const generativeManifest = await json(resolve(root, manifestPath));
+    for (const entry of generativeManifest.vectors) {
+      if (ids.has(entry.id)) fail(`duplicate manifest ID: ${entry.id}`);
+      ids.add(entry.id);
+      const vector = await json(resolve(root, entry.path));
+      const errors = validators.validate(generativeSchema, vector);
+      if (errors.length > 0) fail(`${entry.id}: invalid vector: ${errors.join("; ")}`);
+      if (vector.id !== entry.id) fail(`${entry.id}: vector ID does not match manifest`);
+      const problems = messageProblems(validators, vector.input.operations);
+      if (problems.length > 0) fail(`${entry.id}: invalid vector input: ${problems.join("; ")}`);
+      count += 1;
+    }
+  }
   console.log(`EditSpace protocol suite passed (${count} fixtures and vectors; ${validators.schemas.size} schemas).`);
 }
 
@@ -358,7 +420,20 @@ async function checkReport(path) {
       fail(`${entry.id}: actual materialized state does not match the golden vector${result.diagnostics ? ` (${result.diagnostics})` : ""}`);
     }
   }
-  const requiredCount = requiredFixtures.length + requiredVectors.length;
+  let requiredGenerativeCount = 0;
+  for (const manifestPath of manifest.generativeManifests ?? []) {
+    const generativeManifest = await json(resolve(root, manifestPath));
+    for (const entry of generativeManifest.vectors.filter((vector) => vector.required)) {
+      const result = results.get(entry.id);
+      if (!result) fail(`missing required conformance result: ${entry.id}`);
+      const vector = await json(resolve(root, entry.path));
+      if (!equal(result.lifecycle, vector.expected)) {
+        fail(`${entry.id}: actual generative lifecycle does not match the golden vector${result.diagnostics ? ` (${result.diagnostics})` : ""}`);
+      }
+      requiredGenerativeCount += 1;
+    }
+  }
+  const requiredCount = requiredFixtures.length + requiredVectors.length + requiredGenerativeCount;
   console.log(`${report.implementation.name} ${report.implementation.version} conforms to EditSpace v1 (${requiredCount} required checks).`);
 }
 

@@ -143,7 +143,8 @@ Unknown fields are extensions and MUST use a collision-resistant prefix. Impleme
 | `name` | string | User-visible object name. |
 | `objectType` | token | Semantic type such as `mesh`, `curve`, `light`, `camera`, or `group`. |
 | `parentID` | entity ID or null | Parent object; null means scene root. |
-| `transform` | matrix4 | Authoritative local transform. |
+| `anchorID` | identifier or null | Physical anchor the object is placed on. Null or absent means the object is in its author's device frame. |
+| `transform` | matrix4 | Authoritative local transform. For a root object with an `anchorID`, relative to that anchor. |
 | `pivot` | matrix4 | Local modeling pivot. |
 | `visible` | boolean | Scene visibility. |
 | `opacity` | number | Object opacity in `0...1`. |
@@ -151,6 +152,8 @@ Unknown fields are extensions and MUST use a collision-resistant prefix. Impleme
 | `evaluatedMeshID` | entity ID or null | Optional non-authoritative mesh cache containing the object's evaluated post-modifier geometry. |
 | `materialIDs` | entity-ID array | Ordered material slots. |
 | `modifierIDs` | entity-ID array | Ordered modifier stack. |
+
+An `anchorID` names a physical anchor (for example an ARKit anchor identifier) shared through the application's tracking layer; EditSpace treats it as an opaque identifier and does not transport the anchor's pose. Any number of objects MAY reference the same anchor, so a producer adding an object to an existing anchor sets that anchor's identifier on the create. A receiver that can resolve the anchor MUST place a root object relative to it. A receiver that cannot resolve it MUST NOT substitute another anchor; it MAY wait for the anchor or use an application-profile fallback such as a world transform in the author's frame. Deleting objects does not delete their anchor, and an object's `anchorID` MAY change by update (the object then moves to the new anchor with its `transform` reinterpreted relative to it). Spatial frames remain per-device coordinate systems; an anchor is a point within a frame, not a frame.
 
 `position`, `orientation`, and `scale` MAY be used instead of `transform` for component editing. `orientation` uses axis-angle; `quaternion` is the optional quaternion alternative. When an operation supplies `transform`, it is authoritative for that operation; otherwise supplied components patch the prior decomposition. Producers SHOULD avoid sending multiple rotation representations in one operation.
 
@@ -174,7 +177,7 @@ For fine-grained concurrent modeling, vertices and faces are separate stable ent
 
 #### `modifier` fields
 
-A modifier create has required `objectID`, `modifierType`, `enabled`, and `order`. Every modifier create, update, and delete MUST carry its owning `objectID`; ownership cannot be inferred from earlier operations. Its parameter fields are semantic inputs; generated geometry is a cache and MUST NOT be synchronized as authoritative state when the inputs are available.
+A modifier create has required `objectID`, `modifierType`, `enabled`, and `order`. Every modifier create, update, and delete MUST carry its owning `objectID`; ownership cannot be inferred from earlier operations. Its parameter fields are semantic inputs; generated geometry is a cache and MUST NOT be synchronized as authoritative state when the inputs are available. The only exception is the generative mesh result defined in section 3.6.
 
 | Entity | Required on create | Required on update and delete |
 | --- | --- | --- |
@@ -199,6 +202,7 @@ Core modifier types and fields include:
 | `strokeRenderer`, `wireframe` | `width` number, optional `color` and rendering-mode token |
 | `label` | `text` string |
 | `externalModel` | optional `embeddedMesh` using the bulk mesh shape, or an asset reference |
+| `generative` | Request, claim, and result fields defined in section 3.6 |
 
 A dimension is `{ "valueMeters": number }` with optional authoring metadata such as display value, unit symbol, or defining points. Implementations compute generated vertices from modifier inputs deterministically where they support the modifier type.
 
@@ -209,6 +213,105 @@ Core materials use a metallic/roughness PBR vocabulary: `name`, `baseColor`, `me
 An asset contains `name`, `uri`, `mediaType`, and `sha256`. `sha256` is the lowercase hexadecimal digest of the referenced bytes. Large mesh buffers, textures, and media SHOULD travel through the asset channel while their IDs, hashes, and scene relationships travel through operations.
 
 The normative structural shapes for these fields are in `schemas/scene-fields-v1.schema.json` and are exercised by conformance fixtures.
+
+### 3.6 Generative modifier lifecycle
+
+A `generative` modifier asks a collaborator to produce geometry for its owning object from a natural-language prompt. Its request fields are semantic inputs. Its claim and response fields coordinate which actor performs the work and record the result. Concurrent claims and late responses are ordinary field writes, so receivers MUST NOT read the lifecycle directly from the materialized field registers when the modifier's operations are available. They derive it with the resolution rules in this section. These rules apply to live modifiers whose materialized `modifierType` is `generative`.
+
+#### Request fields
+
+| Field | Value | Meaning |
+| --- | --- | --- |
+| `prompt` | non-empty string | Natural-language description of the requested geometry. |
+| `units` | `"meters"` | Linear unit of `bounds` and of the result. |
+| `bounds` | `{min: vec3, max: vec3}` or null | Optional requested local-space bounds. Every `min` component MUST NOT exceed the matching `max` component. |
+| `status` | `pending`, `running`, `done`, or `failed` | Lifecycle register written by request, reset, claim, and response operations. |
+| `requester` | actor ID | Actor that made the request, fulfils a `self` request, and bears its cost. |
+| `fulfillment` | `self` or `fulfiller` | Which actors may claim the request. |
+| `providerPreference` | unique token array or null | Ordered application-defined generator preferences. Absent, null, or empty means no preference. |
+| `entitlement` | string or null | Opaque proof that the requester may consume a generation. |
+
+A producer creating a request MUST supply `prompt`, `units`, `status = pending`, `requester` set to its own actor ID, and `fulfillment`. A request without `requester` is a legacy request: its requester is the actor of the operation that created the modifier's current incarnation. A request without `fulfillment` is a `self` request. Receivers MUST apply these defaults; producers MUST NOT rely on them for new requests.
+
+`entitlement` is reserved for providers that bill or rate-limit generation, for example a signed purchase transaction or a provider-issued credit token. EditSpace never interprets it, and it MUST NOT influence validation, ordering, materialization, or lifecycle resolution. Every collaborator in the space can read it, so producers MUST NOT place reusable secrets in it and SHOULD keep it below 16,384 UTF-8 bytes. A provider that requires an entitlement verifies it before claiming.
+
+#### Claim, response, and result fields
+
+| Field | Value | Meaning |
+| --- | --- | --- |
+| `claimant` | actor ID or null | Actor that claimed the request. |
+| `claimID` | operation ID or null | ID of the claiming operation. |
+| `responseToClaimID` | operation ID or null | Claim answered by a response. |
+| `resultCSG` | object or null | Structured constructive-solid-geometry result. |
+| `resultSchemaVersion` | positive safe integer or null | Version of the application schema that describes `resultCSG`. |
+| `resultMeshID` | entity ID or null | Authoritative mesh result from a mesh-only provider. |
+| `error` | non-empty string or null | Diagnostic for a failed response. |
+
+#### Lifecycle operations
+
+Every lifecycle operation is a modifier `create` or `update` that carries `objectID`. A receiver MUST reject the following operations as `invalidOperation`:
+
+1. a `create` with `modifierType = generative` that lacks a non-empty `prompt`, `units = "meters"`, or `status = pending`;
+2. an operation that writes `prompt`, `units`, `bounds`, `requester`, `fulfillment`, or `providerPreference` without writing `status = pending`;
+3. a **reset**, which is an `update` writing `status = pending`, that does not write null to `claimant`, `claimID`, `responseToClaimID`, `resultMeshID`, and `error`;
+4. a **claim**, which writes `status = running`, whose `claimant` is not the operation's `actor`, whose `claimID` is not the operation's `op`, that does not write null to `responseToClaimID`, `resultMeshID`, and `error`, or that writes a non-null `resultCSG` or `resultSchemaVersion`;
+5. a **success response**, which writes `status = done`, without a `responseToClaimID`, without a null `error`, or without exactly one non-null result: either an object `resultCSG` together with `resultSchemaVersion`, or `resultMeshID`. The other result field MUST be absent or null;
+6. a **failure response**, which writes `status = failed`, without a `responseToClaimID`, without a non-empty `error`, without a null `resultMeshID`, or with a non-null `resultCSG`; and
+7. a success or failure response whose `deps` do not contain its `responseToClaimID`.
+
+A reset SHOULD also write null to `resultCSG` and `resultSchemaVersion`. Producers SHOULD write null to the unused result field of a success response so that a stale register from an earlier epoch cannot remain visible. A **result edit** writes `resultCSG` or `resultSchemaVersion` without writing `status`.
+
+#### Lifecycle resolution
+
+Resolution is a deterministic function of the accepted operations available to the receiver. For a modifier:
+
+1. Materialize the space as specified in section 6. Let `C` be the operation that created the modifier's current incarnation, and let `H` be the applied operations that target the modifier, in section 5 replay order, beginning with `C`.
+2. The **requester** is the materialized `requester` value, or the actor of `C` when that value is absent or null. The **fulfillment** is the materialized `fulfillment` value, or `self` when it is absent or null.
+3. An **epoch-opening operation** is an operation in `H` that writes `status = pending`. The current epoch `E` is the last epoch-opening operation in `H`. Only operations after `E` in `H` participate in the steps below. If `H` contains no epoch-opening operation, which happens when `C` is a `duplicate`, the receiver MUST use register evaluation instead.
+4. A claim in the epoch is **eligible** when its `deps` contain `E` and either its actor is the requester or the fulfillment is `fulfiller`. The **winning claim** `W` is the eligible claim with the least operation stamp (section 5), that is, the lowest `(seq, actor, op)`.
+5. A success or failure response in the epoch is **eligible** when `W` exists, its `responseToClaimID` equals `W.op`, its actor equals `W.actor`, and its `deps` contain `W.op`. The **accepted response** `R` is the eligible response with the least operation stamp.
+6. When `R` is a success response with a `resultCSG`, a result edit after `R` in the epoch is **accepted** when its `deps` contain `R` or an earlier accepted result edit, it does not write a non-null `resultMeshID`, and any `resultCSG` it writes is an object. Accepted result edits overlay the result of `R` in replay order.
+7. Without `W`, the status is `pending`. With `W` and without `R`, the status is `running`. Otherwise the status, result, and error are those of `R` after step 6.
+
+Every other claim, response, and result edit in the epoch is **ignored**. Its field writes remain in the materialized registers, but receivers MUST NOT treat it as changing the lifecycle. Because the materialized registers can therefore disagree with the resolved lifecycle, applications MUST present and act on the resolved lifecycle.
+
+**Register evaluation.** When `H` has no epoch-opening operation, or the receiver holds only a state snapshot of the current epoch, the receiver evaluates the materialized registers. The request is `pending` unless `status` is `running`, `done`, or `failed` and both `claimant` and `claimID` are non-null; a `claimant` other than the requester is accepted only for a `fulfiller` request. A `done` or `failed` status additionally requires `responseToClaimID` to equal `claimID` and the response shape from the lifecycle operation rules; otherwise the request is `running`. Register evaluation cannot apply the winning-claim rule, so snapshot producers SHOULD retain the operations of a `pending` or `running` epoch in the committed operation tail.
+
+#### Claiming
+
+A `self` request MUST be claimed only by its requester. The requester SHOULD claim it immediately after creating it, and SHOULD create the request and its claim in the same batch.
+
+A `fulfiller` request MAY be claimed by its requester or by an actor whose endpoint advertises the `com.graphite.generative-fulfiller` network capability (`Docs/EditSpace-Networking-Design.md` section 4.3.1). An actor MUST NOT claim a `fulfiller` request unless it is the requester or its endpoint advertises that capability. A requester SHOULD create a `fulfiller` request only while it is connected to an endpoint advertising the capability.
+
+Capabilities are session state, not durable state, so resolution does not check them and every receiver resolves the same winning claim. The requester enforces capability admission. An actor is an admitted fulfiller when the requester observed an endpoint advertising the capability whose presence identity (section 7) reports that actor, or when application configuration binds the actor to such an endpoint. If `W` belongs to an actor that is neither the requester nor an admitted fulfiller, the requester MUST NOT use its result and MUST reset the request.
+
+If no claim wins a `fulfiller` request within the fulfiller pickup timeout, the requester SHOULD reset it with `fulfillment = self` and fulfil it itself. The timeout is application-configurable; the RECOMMENDED default is 5 seconds.
+
+A claimant MUST re-evaluate the lifecycle whenever it receives operations for the modifier. As soon as its claim is not the winning claim, its epoch is no longer current, or the modifier is tombstoned, it MUST abandon the work and MUST NOT publish a response for that claim. An actor MUST NOT publish more than one claim in an epoch.
+
+Under network v1, actor IDs, Peer IDs, and capabilities are unauthenticated. These rules are therefore cooperative: they prevent honest collaborators from duplicating work and charges, but they do not stop a malicious peer from forging a claim or result. A provider that charges for generation MUST authenticate the request, for example through `entitlement`, instead of trusting `requester`.
+
+#### Results
+
+A success response carries exactly one result.
+
+`resultCSG` is the preferred result. It is a structured constructive-solid-geometry description whose content is owned by the application schema identified by `resultSchemaVersion`. EditSpace treats it as an opaque JSON object apart from this section. It is a semantic input: every receiver that supports the schema version evaluates it deterministically into geometry, and that geometry is a cache that MUST NOT be synchronized as authoritative state. A producer MAY publish the evaluated geometry through `evaluatedMeshID` as described in section 3.5, and a receiver that does not support the schema version MAY render that cache. Producers MUST NOT emit a `resultCSG` whose JSON encoding exceeds 262,144 UTF-8 bytes; a larger result MUST use the mesh path. An accepted result edit changes the result without restarting the lifecycle.
+
+`resultMeshID` is for mesh-only providers whose output cannot be derived from the request. It is the only exception to the section 3.5 rule that generated geometry is a cache: the referenced mesh is authoritative modifier output, and receivers MUST NOT regenerate it from the prompt. The claimant MUST publish the mesh as a `mesh` entity using the bulk representation before the response, and the response SHOULD list the mesh's creating operation in `deps`. The mesh MUST satisfy the geometry rules in section 3.5, MUST NOT contain more than 262,144 positions or 524,288 faces, and its creating operation MUST fit in a single transport message. A receiver MUST treat a mesh result that is missing, tombstoned, invalid, or over these limits as unusable without changing the resolved status. The requester MAY then reset the request.
+
+#### Reset
+
+A reset opens a new epoch. Every earlier claim and response becomes ignored, and claimants of earlier epochs MUST abandon their work.
+
+- An operation that changes `prompt`, `units`, `bounds`, `providerPreference`, `requester`, or `fulfillment` is a reset. A producer changing `prompt`, `bounds`, or `providerPreference` SHOULD also write its own actor ID as `requester`, because the change starts a new generation.
+- A result edit after `done` is a normal edit, not a reset.
+- `failed` and `done` are terminal for their epoch. A later claim cannot reopen them; a retry requires a reset.
+- The requester MAY reset a `running` request whose claimant has been absent for longer than the claim timeout. A claimant is absent while the requester holds no unexpired presence record whose `identity.actorID` is the claimant. The claim timeout is application-configurable; the RECOMMENDED default is 30 seconds. A requester that restarts while its own claim is `running` and no longer performs the work MAY reset immediately.
+- Actors other than the requester SHOULD NOT reset a request except by changing its inputs.
+
+Deleting the modifier cancels the request.
+
+The structural shapes of these fields are in `schemas/scene-fields-v1.schema.json`. Lifecycle resolution is exercised by the vectors in `conformance/generative-v1/manifest.json`, whose expected results conform to `schemas/generative-lifecycle-vector-v1.schema.json`.
 
 ## 4. Acceptance and compatibility
 
@@ -326,7 +429,8 @@ An implementation conforms to EditSpace v1 when it:
 
 1. accepts every positive wire fixture and rejects every negative fixture for the stated reason;
 2. produces the exact normalized result for every required conformance vector;
-3. preserves unsupported data as required; and
-4. emits its actual results in a report matching `schemas/conformance-report-v1.schema.json`, with one unique result for every required manifest entry. The protocol runner, not the implementation, determines whether those results pass.
+3. preserves unsupported data as required;
+4. resolves every generative lifecycle vector listed in `conformance/generative-v1/manifest.json` to the exact expected lifecycle; and
+5. emits its actual results in a report matching `schemas/conformance-report-v1.schema.json`, with one unique result for every required manifest entry. The protocol runner, not the implementation, determines whether those results pass.
 
 Object key order is ignored when comparing JSON. Array order is significant unless a schema or vector explicitly identifies the array as a set. Conformance reports identify the exact protocol commit so results remain reproducible.

@@ -121,6 +121,16 @@ Such a session MUST NOT continue as v1. A peer MUST NOT interpret an inability t
 
 Capabilities describe optional behavior and MUST NOT remove requirements of the selected version and profile. Unknown capability tokens MUST be ignored. A token SHOULD use lowercase ASCII words separated by hyphens. Extension tokens SHOULD use a reverse-DNS prefix.
 
+#### 4.3.1 Registered extension tokens
+
+The following extension tokens have registered meanings. An endpoint MUST NOT advertise a registered token unless it implements the referenced behavior.
+
+| Token | Meaning |
+| --- | --- |
+| `com.graphite.generative-fulfiller` | The endpoint's actors may claim and fulfil `fulfiller` generative modifier requests made by other actors, as defined in `SPECIFICATION.md` section 3.6. |
+
+The `networkHello` capabilities are authoritative for admission; the DNS-SD `caps` value is only a discovery hint because optional tokens may be omitted from it. A registered token MAY be promoted to an unprefixed token only by a future revision of this specification.
+
 ## 5. Network Protocol v1
 
 **Section 5 contents**

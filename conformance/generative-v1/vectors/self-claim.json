@@ -1,0 +1,31 @@
+{
+  "id": "generative.self-claim",
+  "protocolVersion": 1,
+  "operation": "resolveGenerativeLifecycle",
+  "description": "The requester's claim on its own self request wins and the request is running.",
+  "input": {
+    "modifier": "gen",
+    "operations": {
+      "kind": "editspace.operations",
+      "v": 1,
+      "doc": "scene",
+      "ops": [
+        { "doc": "scene", "op": "alice:2", "actor": "alice", "seq": 2, "deps": ["alice:1"], "action": "update", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "status": "running", "claimant": "alice", "claimID": "alice:2", "responseToClaimID": null, "resultCSG": null, "resultSchemaVersion": null, "resultMeshID": null, "error": null } },
+        { "doc": "scene", "op": "alice:1", "actor": "alice", "seq": 1, "action": "create", "entity": "modifier", "target": "gen", "fields": { "objectID": "cube", "modifierType": "generative", "enabled": true, "order": 0, "prompt": "A low-poly fox", "units": "meters", "status": "pending", "requester": "alice", "fulfillment": "self" } }
+      ]
+    }
+  },
+  "expected": {
+    "modifier": "gen",
+    "status": "running",
+    "requester": "alice",
+    "fulfillment": "self",
+    "epochOperationID": "alice:1",
+    "claimant": "alice",
+    "claimID": "alice:2",
+    "responseOperationID": null,
+    "result": null,
+    "error": null,
+    "ignoredOperationIDs": []
+  }
+}
