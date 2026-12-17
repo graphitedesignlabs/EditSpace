@@ -69,6 +69,7 @@
         "objectType": { "$ref": "common-v1.schema.json#/$defs/token" },
         "parentID": { "anyOf": [{ "$ref": "common-v1.schema.json#/$defs/identifier" }, { "type": "null" }] },
         "anchorID": { "anyOf": [{ "$ref": "common-v1.schema.json#/$defs/identifier" }, { "type": "null" }] },
+        "frameID": { "anyOf": [{ "$ref": "common-v1.schema.json#/$defs/identifier" }, { "type": "null" }] },
         "transform": { "$ref": "#/$defs/matrix4" },
         "pivot": { "$ref": "#/$defs/matrix4" },
         "position": { "$ref": "#/$defs/vec3" },

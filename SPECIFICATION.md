@@ -143,6 +143,7 @@ Unknown fields are extensions and MUST use a collision-resistant prefix. Impleme
 | `name` | string | User-visible object name. |
 | `objectType` | token | Semantic type such as `mesh`, `curve`, `light`, `camera`, or `group`. |
 | `parentID` | entity ID or null | Parent object; null means scene root. |
+| `frameID` | entity ID or null | Spatial `frame` the object originated in (section 3.7). Its `anchorID` and `transform` belong to that frame. |
 | `anchorID` | identifier or null | Physical anchor the object is placed on. Null or absent means the object is in its author's device frame. |
 | `transform` | matrix4 | Authoritative local transform. For a root object with an `anchorID`, relative to that anchor. |
 | `pivot` | matrix4 | Local modeling pivot. |
@@ -251,15 +252,27 @@ A producer creating a request MUST supply `prompt`, `units`, `status = pending`,
 
 Every lifecycle operation is a modifier `create` or `update` that carries `objectID`. A receiver MUST reject the following operations as `invalidOperation`:
 
-1. a `create` with `modifierType = generative` that lacks a non-empty `prompt`, `units = "meters"`, or `status = pending`;
-2. an operation that writes `prompt`, `units`, `bounds`, `requester`, `fulfillment`, or `providerPreference` without writing `status = pending`;
+1. a `create` with `modifierType = generative` that lacks a non-empty `prompt`, `units = "meters"`, or `status = pending`, unless it is a valid completed create (see Completed create below);
+2. an operation other than a completed create that writes `prompt`, `units`, `bounds`, `requester`, `fulfillment`, or `providerPreference` without writing `status = pending`;
 3. a **reset**, which is an `update` writing `status = pending`, that does not write null to `claimant`, `claimID`, `responseToClaimID`, `resultMeshID`, and `error`;
 4. a **claim**, which writes `status = running`, whose `claimant` is not the operation's `actor`, whose `claimID` is not the operation's `op`, that does not write null to `responseToClaimID`, `resultMeshID`, and `error`, or that writes a non-null `resultCSG` or `resultSchemaVersion`;
 5. a **success response**, which writes `status = done`, without a `responseToClaimID`, without a null `error`, or without exactly one non-null result: either an object `resultCSG` together with `resultSchemaVersion`, or `resultMeshID`. The other result field MUST be absent or null;
 6. a **failure response**, which writes `status = failed`, without a `responseToClaimID`, without a non-empty `error`, without a null `resultMeshID`, or with a non-null `resultCSG`; and
-7. a success or failure response whose `deps` do not contain its `responseToClaimID`.
+7. a success or failure response whose `deps` do not contain its `responseToClaimID`. A completed create is exempt.
 
 A reset SHOULD also write null to `resultCSG` and `resultSchemaVersion`. Producers SHOULD write null to the unused result field of a success response so that a stale register from an earlier epoch cannot remain visible. A **result edit** writes `resultCSG` or `resultSchemaVersion` without writing `status`.
+
+#### Completed create
+
+A **completed create** reinstates an already-completed generation, for example when undoing the deletion of a generated object, without a new request, claim, or provider call. It is a modifier `create` with `modifierType = generative` and `status = done` that carries:
+
+- every field a request requires: `objectID`, `enabled`, a non-negative integer `order`, a non-empty `prompt`, and `units = "meters"`, together with any other request fields being restored (`bounds`, `fulfillment`, `providerPreference`, `entitlement`);
+- a non-empty `requester`;
+- non-empty `claimant` and `claimID`, where `claimant` equals `requester` unless `fulfillment = fulfiller`;
+- `responseToClaimID` equal to `claimID`; and
+- exactly one result, either an object `resultCSG` with a positive `resultSchemaVersion` or a non-empty `resultMeshID`, with the other result field and `error` absent or null.
+
+A completed create needs no dependency on its claim, which normally belongs to an earlier incarnation. A receiver MUST reject as `invalidOperation` a generative `create` with `status = done` that does not satisfy these rules, and any generative `create` whose status is `running` or `failed`. A completed create resolves as `done` with its result, and result edits that depend on it apply as they would after an accepted response. A completed create stamped after the modifier's winning delete restores the modifier under the same ID (section 6). Every other request still begins `pending` and follows request, claim, and response.
 
 #### Lifecycle resolution
 
@@ -267,7 +280,7 @@ Resolution is a deterministic function of the accepted operations available to t
 
 1. Materialize the space as specified in section 6. Let `C` be the operation that created the modifier's current incarnation, and let `H` be the applied operations that target the modifier, in section 5 replay order, beginning with `C`.
 2. The **requester** is the materialized `requester` value, or the actor of `C` when that value is absent or null. The **fulfillment** is the materialized `fulfillment` value, or `self` when it is absent or null.
-3. An **epoch-opening operation** is an operation in `H` that writes `status = pending`. The current epoch `E` is the last epoch-opening operation in `H`. Only operations after `E` in `H` participate in the steps below. If `H` contains no epoch-opening operation, which happens when `C` is a `duplicate`, the receiver MUST use register evaluation instead.
+3. An **epoch-opening operation** is an operation in `H` that writes `status = pending`. The current epoch `E` is the last epoch-opening operation in `H`. Only operations after `E` in `H` participate in the steps below. If `H` contains no epoch-opening operation and `C` is a completed create, `C` is both the epoch and the accepted response: the status is `done`, the claimant, claim ID, and result are those of `C`, and step 6 applies with `R = C`. If `H` contains no epoch-opening operation otherwise, which happens when `C` is a `duplicate`, the receiver MUST use register evaluation instead.
 4. A claim in the epoch is **eligible** when its `deps` contain `E` and either its actor is the requester or the fulfillment is `fulfiller`. The **winning claim** `W` is the eligible claim with the least operation stamp (section 5), that is, the lowest `(seq, actor, op)`.
 5. A success or failure response in the epoch is **eligible** when `W` exists, its `responseToClaimID` equals `W.op`, its actor equals `W.actor`, and its `deps` contain `W.op`. The **accepted response** `R` is the eligible response with the least operation stamp.
 6. When `R` is a success response with a `resultCSG`, a result edit after `R` in the epoch is **accepted** when its `deps` contain `R` or an earlier accepted result edit, it does not write a non-null `resultMeshID`, and any `resultCSG` it writes is an object. Accepted result edits overlay the result of `R` in replay order.
@@ -312,6 +325,37 @@ A reset opens a new epoch. Every earlier claim and response becomes ignored, and
 Deleting the modifier cancels the request.
 
 The structural shapes of these fields are in `schemas/scene-fields-v1.schema.json`. Lifecycle resolution is exercised by the vectors in `conformance/generative-v1/manifest.json`, whose expected results conform to `schemas/generative-lifecycle-vector-v1.schema.json`.
+
+### 3.7 Spatial-frame profile
+
+Collaborators in one physical space each track the world in their own coordinate system. The spatial-frame profile records those coordinate systems and the measured relationships between them as ordinary durable `object` entities, so that each object keeps the coordinates its author gave it and every receiver can still place it. Operations that create frame records require the `spatialFrames.v1` feature.
+
+#### Frames
+
+A `frame` entity is one device's coordinate system. It is defined by a persistent root anchor on that device, so the same frame survives app restarts and relocalisation on that device. A frame record is an `object` create with `objectType = frame`, null `parentID`, identity `transform`, and a `createdAt`. Frame records are immutable: they are only created, never updated.
+
+#### Object placement
+
+A root object carries `frameID`, naming the frame it originated in. Its `anchorID` and `transform` are relative to an anchor in that frame. Only devices that share that frame's anchor system resolve them directly. A producer MAY also carry the object's pose in its origin frame for receivers that cannot resolve the anchor.
+
+These origin-frame fields belong to the author. Calibration, alignment, and synchronization MUST NOT rewrite an object's `frameID`, `anchorID`, `transform`, or origin-frame pose. Only an explicit edit to the object changes them.
+
+#### Frame links
+
+A `frameLink` entity is the measured relationship (calibration) between two frames. It is an immutable `object` create with `objectType = frameLink`, null `parentID`, identity `transform`, `visible = false`, a `createdAt`, and:
+
+| Field | Value | Meaning |
+| --- | --- | --- |
+| `frameA` | entity ID | First frame. |
+| `frameB` | entity ID | Second frame. |
+| `bInA` | matrix4 | Column-major transform mapping coordinates in `frameB` into `frameA`. |
+| `alignmentMethod` | token | How the relationship was measured, for example `aprilTag`, `arkitCollaboration`, or `manual`. |
+
+Frame links are used only to place objects that come from another frame. A newer link between the same pair of frames, in either direction, supersedes every older link between that pair. Newer means the greater operation stamp (section 5), not the greater `createdAt`. Receivers compose the surviving links into connected islands of frames and derive a frame-to-frame transform along them.
+
+#### Receiver bindings
+
+A receiver MAY bind an object from a foreign frame to one of its own local anchors, using the frame links to compute the placement. Such a binding is local presentation state. A receiver MUST NOT write it back as a change to the object's `frameID`, `anchorID`, or `transform`.
 
 ## 4. Acceptance and compatibility
 
@@ -359,7 +403,7 @@ Each entity is addressed by `(entity, target)` and contains:
 Replay accepted operations in the order from section 5:
 
 - A field write replaces its register only when the incoming stamp is greater than the register's stamp. Equal stamps are identical operations by construction.
-- `create` on a missing target creates it. On an existing target it applies field writes; it never clears a tombstone.
+- `create` on a missing target creates it. On a live target it applies field writes. On a tombstoned target, a `create` whose stamp is greater than the winning tombstone stamp restores the entity under the same ID as a new incarnation: it becomes the creator of that incarnation and starts a fresh field set and arguments, so registers from before the delete do not reappear. The tombstone is retained as the ordering record that rejects older creates. A `create` whose stamp is not greater than the tombstone stamp is unapplied.
 - `update` on a missing or tombstoned target is unapplied. Otherwise it applies field writes.
 - `delete` on a missing target is unapplied. Otherwise it stores the greater of the existing and incoming tombstone stamps.
 - `duplicate` with a missing or tombstoned source is unapplied. Otherwise it creates/replaces target from the source's visible fields, overlays operation fields, clears inherited links and tombstone, records `source`, and uses the duplicate operation as creator.
