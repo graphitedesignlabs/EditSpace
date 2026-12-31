@@ -18,8 +18,6 @@ The maintained source of truth for protocol evolution is the [`editspace-swift`]
 
 An implementation belongs in its language or platform repository. It should include this repository as a Git submodule, translate the conformance inputs into its native API, and compare its serialized results with the expected JSON.
 
-![EditSpace protocol network](./editspace-protocol-network.png)
-
 ## Protocol principles
 
 - Operations are truth.
@@ -28,6 +26,8 @@ An implementation belongs in its language or platform repository. It should incl
 - Conflicts and compatibility failures are data.
 - Unknown future operations are preserved instead of silently overwritten.
 - Identity and presence belong to EditSpace, while each endpoint chooses how collaborators appear.
+
+![EditSpace protocol network](./editspace-protocol-network.png)
 
 ## Networking protocol
 
