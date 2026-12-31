@@ -288,7 +288,7 @@ EditSpace defines immutable 3D scene operations, the shared scene-field vocabula
 
 SDKs and protocol libraries that pass the EditSpace conformance suite may display the EditSpace compatibility badge.
 
-[<img alt="EditSpace compatible" src="./editspacecompatible-light.png" width="671">](https://github.com/graphitedesignlabs/EditSpace)
+[<img alt="EditSpace compatible" src="./editspacecompatible-light.png" width="336">](https://github.com/graphitedesignlabs/EditSpace)
 
 Add this HTML to the project's README:
 
@@ -297,7 +297,7 @@ Add this HTML to the project's README:
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/graphitedesignlabs/EditSpace/main/editspacecompatible-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/graphitedesignlabs/EditSpace/main/editspacecompatible-light.png">
-    <img alt="EditSpace compatible" src="https://raw.githubusercontent.com/graphitedesignlabs/EditSpace/main/editspacecompatible-light.png" width="671">
+    <img alt="EditSpace compatible" src="https://raw.githubusercontent.com/graphitedesignlabs/EditSpace/main/editspacecompatible-light.png" width="336">
   </picture>
 </a>
 ```
@@ -306,7 +306,7 @@ Add this HTML to the project's README:
 
 Applications that implement EditTool using a conforming SDK may display the EditSpace Tool badge.
 
-[<img alt="An EditSpace Tool" src="./editspacetool.png" width="637">](https://github.com/graphitedesignlabs/EditSpace)
+[<img alt="An EditSpace Tool" src="./editspacetool.png" width="319">](https://github.com/graphitedesignlabs/EditSpace)
 
 Add this HTML to the application's README:
 
@@ -315,7 +315,7 @@ Add this HTML to the application's README:
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/graphitedesignlabs/EditSpace/main/editspacetool-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/graphitedesignlabs/EditSpace/main/editspacetool.png">
-    <img alt="An EditSpace Tool" src="https://raw.githubusercontent.com/graphitedesignlabs/EditSpace/main/editspacetool.png" width="637">
+    <img alt="An EditSpace Tool" src="https://raw.githubusercontent.com/graphitedesignlabs/EditSpace/main/editspacetool.png" width="319">
   </picture>
 </a>
 ```
