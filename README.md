@@ -27,7 +27,7 @@ An implementation belongs in its language or platform repository. It should incl
 - Unknown future operations are preserved instead of silently overwritten.
 - Identity and presence belong to EditSpace, while each endpoint chooses how collaborators appear.
 
-![EditSpace protocol network](./editspace-protocol-network.png)
+![EditSpace protocol network](./editspace-protocol-network-illustration.png)
 
 ## Networking protocol
 
